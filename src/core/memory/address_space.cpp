@@ -8,11 +8,12 @@
 #include <string_view>
 #include <strings.h>
 
-/* Measured direct-map end. Defaults to the built-in bound and can only be
- * narrowed by a rooted /proc/iomem dump (apply_iomem_cache). KernelSnitch
- * reads it to bound its scan; it is never an authority wider than target.h. */
+/* Upper bound used by the direct-map / image-alias guard. Image-alias builds
+ * target the KASLR-shifted kernel image mapping (e.g. 0xffffffef...), which
+ * lies outside the nominal 64 GiB bound in target.h; the on-device wrapper
+ * accepts every canonical kernel address and never applies the iomem cache. */
 namespace lsprivilege::kernel {
-    uint64_t g_direct_map_end = DIRECT_MAP_END;
+    uint64_t g_direct_map_end = ~static_cast<uint64_t>(0);
 } // namespace lsprivilege::kernel
 
 namespace lsprivilege::memory {

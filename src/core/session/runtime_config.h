@@ -4,9 +4,22 @@
 #include "profile/model.h"
 
 
+#include <cstdint>
 #include <string>
 
 namespace lsprivilege::config {
+    enum class RunMode : int32_t {
+        Full = 0,
+        W1Only = 1,
+        ZeroOnly = 2,
+    };
+
+    struct ZeroWriteSpec final {
+        bool enabled = false;
+        std::uint64_t image_addr = 0;
+        bool leaf = true; /* true = pure zero write (leaf=1) */
+    };
+
     /* One runtime snapshot captured once from the environment. Paths own their
  * storage; callers convert to c_str() only at syscall/exec boundaries so no
  * temporary string pointer can outlive the snapshot. */
@@ -14,6 +27,8 @@ namespace lsprivilege::config {
     public:
         int32_t main_cpu = 0;
         int32_t consumer_cpu = 1;
+        RunMode run_mode = RunMode::Full;
+        ZeroWriteSpec zero_write{};
         std::string home_dir = "/data/local/tmp";
         std::string root_script_path = "/data/local/tmp/.lsprivilege_root.sh";
         /* Per-run KernelSU log (U01-S14): Kotlin passes LSPRIVILEGE_KSU_LOG so a

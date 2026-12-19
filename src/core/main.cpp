@@ -40,6 +40,9 @@ int main(int argc, char **argv) {
         bool status_record = false;
         const char *prebuilt_path = nullptr;
         const char *dump_dir = nullptr;
+        config::RunMode run_mode = config::RunMode::Full;
+        uint64_t zero_addr = 0;
+        bool zero_leaf = true;
         for (int32_t i = 1; i < argc; i++) {
             if (std::string_view(argv[i]) == "--lsprivilege-app-call") {
                 app_call = true;
@@ -51,15 +54,44 @@ int main(int argc, char **argv) {
                 prebuilt_path = argv[++i];
             } else if (std::string_view(argv[i]) == "--dump-kernel-log" && i + 1 < argc) {
                 dump_dir = argv[++i];
+            } else if (std::string_view(argv[i]) == "--w1-only") {
+                run_mode = config::RunMode::W1Only;
+            } else if (std::string_view(argv[i]) == "--zero-only" && i + 1 < argc) {
+                const char *arg = argv[++i];
+                errno = 0;
+                char *end = nullptr;
+                const unsigned long long parsed = strtoull(arg, &end, 16);
+                if (errno != 0 || parsed == 0 || !end || *end != '\0') {
+                    pr_error("invalid --zero-only image address: %s\n", arg);
+                    return 1;
+                }
+                run_mode = config::RunMode::ZeroOnly;
+                zero_addr = static_cast<uint64_t>(parsed);
+            } else if (std::string_view(argv[i]) == "--zero-leaf" && i + 1 < argc) {
+                const char *arg = argv[++i];
+                if (arg[0] == '0' && arg[1] == '\0') zero_leaf = false;
+                else if (arg[0] == '1' && arg[1] == '\0') zero_leaf = true;
+                else {
+                    pr_error("invalid --zero-leaf value: %s (use 0 or 1)\n", arg);
+                    return 1;
+                }
             } else {
                 pr_error("usage: %s [--lsprivilege-app-call | --load-prebuilt-profile <bin>]"
-                " [--dump-kernel-log <dir>] [--force-attack] [--enable-status-record]\n", argv[0]);
+                " [--dump-kernel-log <dir>] [--force-attack] [--enable-status-record]"
+                " [--w1-only | --zero-only <nominal_hex_addr> [--zero-leaf 0|1]]\n", argv[0]);
                 return 1;
             }
         }
         if (app_call && prebuilt_path) {
             pr_error("choose one entrypoint\n");
             return 1;
+        }
+        {
+            auto &runtime = config::runtime_config_snapshot();
+            runtime.run_mode = run_mode;
+            runtime.zero_write.enabled = run_mode == config::RunMode::ZeroOnly;
+            runtime.zero_write.image_addr = zero_addr;
+            runtime.zero_write.leaf = zero_leaf;
         }
         if (status_record && !app_call) {
             pr_error("--enable-status-record requires --lsprivilege-app-call\n");
