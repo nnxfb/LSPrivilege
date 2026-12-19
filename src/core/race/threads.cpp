@@ -123,8 +123,11 @@ namespace lsprivilege::race {
                     if (race->consumer_stop.load() ||
                         race->consumer_go.load() != seq)
                         break;
-                    race->consumer_calls.fetch_add(1);
+                    /* Publish inflight before calls so the waiter cannot see
+                     * calls != 0 and decide the consumer is done (closing fds /
+                     * clobbering its kernel stack) before sched_setattr runs. */
                     race->consumer_inflight.store(1);
+                    race->consumer_calls.fetch_add(1);
                     errno = 0;
                     /* rotate the nice every call; (calls%19)+1 is what makes
                  * sched_setattr succeed on 6.1 compact */
