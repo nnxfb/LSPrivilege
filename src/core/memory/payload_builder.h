@@ -59,6 +59,12 @@ namespace lsprivilege::memory {
         std::span<std::byte> buffer, std::size_t waiter_offset,
         std::size_t task_offset, std::size_t lock_offset, std::uintptr_t fake_task,
         std::uintptr_t fake_lock) noexcept;
+
+    [[nodiscard]] bool encode_multicast_erase_node(
+        std::span<std::byte> buffer, std::size_t waiter_offset,
+        std::size_t task_offset, std::size_t lock_offset,
+        std::uintptr_t node_parent_color, std::uintptr_t node_child,
+        std::uintptr_t fake_task, std::uintptr_t fake_lock) noexcept;
 } // namespace lsprivilege::memory
 
 namespace lsprivilege::memory {
